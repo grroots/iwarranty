@@ -1,0 +1,29 @@
+# Telegram Bot
+python-telegram-bot==22.5
+
+# Web Framework
+Flask==3.1.2
+
+# Google Sheets API
+gspread==6.2.1
+google-auth==2.35.0
+google-auth-oauthlib==1.2.1
+google-auth-httplib2==0.2.0
+
+# Environment Variables
+python-dotenv==1.1.1
+
+# Date & Time
+pytz==2024.2
+
+# HTTP Requests
+requests==2.32.3
+
+# Data Validation
+phonenumbers==8.13.47
+
+# Logging
+colorlog==6.9.0
+
+# Production Server
+gunicorn==23.0.0

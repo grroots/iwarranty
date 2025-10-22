@@ -1,0 +1,96 @@
+# Инструкции по созданию структуры директорий проекта
+
+# Создайте следующие директории и файлы в корне проекта:
+
+# 1. Создание основной структуры
+mkdir -p bot/handlers
+mkdir -p bot/messages
+mkdir -p database
+mkdir -p credentials
+mkdir -p logs
+mkdir -p utils
+mkdir -p tests
+mkdir -p docs
+mkdir -p scripts
+
+# 2. Создание .gitkeep файлов для пустых директорий
+# (чтобы Git отслеживал пустые директории)
+
+# credentials/.gitkeep
+echo "# Поместите сюда файл google_sheets_service_account.json" > credentials/.gitkeep
+
+# logs/.gitkeep  
+echo "# Логи создаются автоматически" > logs/.gitkeep
+
+# utils/.gitkeep (для будущих утилит)
+echo "# Утилиты и вспомогательные функции" > utils/.gitkeep
+
+# tests/.gitkeep (для будущих тестов)
+echo "# Тесты будут добавлены позже" > tests/.gitkeep
+
+# 3. Создание пустых __init__.py файлов
+touch bot/__init__.py
+touch bot/handlers/__init__.py
+touch bot/messages/__init__.py
+touch database/__init__.py
+touch utils/__init__.py
+
+# 4. Установка прав (для Unix-систем)
+chmod 755 bot/
+chmod 755 database/
+chmod 755 credentials/
+chmod 755 logs/
+
+# 5. Проверка структуры
+# Итоговая структура должна выглядеть так:
+
+# warranty-bot/
+# ├── bot/
+# │   ├── __init__.py
+# │   ├── config.py
+# │   ├── main.py
+# │   ├── states.py
+# │   ├── keyboards.py
+# │   ├── validators.py
+# │   ├── handlers/
+# │   │   ├── __init__.py
+# │   │   ├── common.py
+# │   │   ├── client.py
+# │   │   ├── service_center.py
+# │   │   └── admin.py
+# │   └── messages/
+# │       ├── __init__.py
+# │       ├── am.py
+# │       ├── ru.py
+# │       └── en.py
+# ├── database/
+# │   ├── __init__.py
+# │   └── google_sheets.py
+# ├── credentials/
+# │   └── .gitkeep
+# ├── logs/
+# │   └── .gitkeep
+# ├── utils/
+# │   └── .gitkeep
+# ├── tests/
+# │   └── .gitkeep
+# ├── docs/
+# ├── scripts/
+# ├── .env.example
+# ├── .gitignore
+# ├── requirements.txt
+# └── README.md
+
+echo "✅ Структура директорий создана!"
+
+# Примечание для Windows пользователей:
+# Используйте следующие команды вместо mkdir -p:
+# md bot\handlers
+# md bot\messages
+# md database
+# md credentials
+# md logs
+# md utils
+# md tests
+# md docs
+# md scripts
