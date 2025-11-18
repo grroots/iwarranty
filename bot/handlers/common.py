@@ -1,6 +1,14 @@
+# bot/handlers/common.py
+"""
+Общие обработчики команд
+✅ ИСПРАВЛЕНО: Использование context.bot_data['db']
+✅ ИСПРАВЛЕНО: Правильный вызов start_request вместо new_request_start
+"""
+
 import logging
 from telegram import Update
 from telegram.ext import ContextTypes
+from bot import database_instance
 from bot.config import Config
 from bot.keyboards import get_language_keyboard, get_registration_type_keyboard, get_main_menu_keyboard
 from bot.messages import get_messages
@@ -10,8 +18,13 @@ logger = logging.getLogger(__name__)
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработчик команды /start"""
-    # Импортируем db здесь, чтобы избежать циклических импортов
-    from bot.main import db
+    # ✅ Получаем db из context.bot_data
+    db = context.bot_data.get('db')
+    
+    if not db:
+        logger.error("База данных не инициализирована")
+        await update.message.reply_text("❌ Ошибка инициализации. Попробуйте позже.")
+        return
     
     user_id = update.effective_user.id
     
@@ -46,7 +59,12 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработчик команды /help"""
-    from bot.main import db
+    db = context.bot_data.get('db')
+    
+    if not db:
+        logger.error("База данных не инициализирована")
+        await update.message.reply_text("❌ Ошибка инициализации. Попробуйте позже.")
+        return
     
     user_id = update.effective_user.id
     
@@ -80,7 +98,12 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def language_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработчик команды /language"""
-    from bot.main import db
+    db = context.bot_data.get('db')
+    
+    if not db:
+        logger.error("База данных не инициализирована")
+        await update.message.reply_text("❌ Ошибка инициализации. Попробуйте позже.")
+        return
     
     user_id = update.effective_user.id
     
@@ -107,7 +130,11 @@ async def language_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработчик выбора языка"""
-    from bot.main import db
+    db = context.bot_data.get('db')
+    
+    if not db:
+        logger.error("База данных не инициализирована")
+        return
     
     query = update.callback_query
     await query.answer()
@@ -183,7 +210,12 @@ async def registration_callback(update: Update, context: ContextTypes.DEFAULT_TY
 
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработчик текстовых сообщений"""
-    from bot.main import db
+    db = context.bot_data.get('db')
+    
+    if not db:
+        logger.error("База данных не инициализирована")
+        await update.message.reply_text("❌ Ошибка инициализации. Попробуйте позже.")
+        return
     
     user_id = update.effective_user.id
     text = update.message.text
@@ -207,16 +239,17 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
         # Обрабатываем кнопки главного меню
         if text == msg.BTN_NEW_REQUEST:
-            from bot.handlers.client import new_request_command
-            await new_request_command(update, context)
+            # ✅ ИСПРАВЛЕНО: Правильный импорт и вызов функции start_request
+            from bot.handlers.client_fsm import start_request
+            await start_request(update, context)
         
         elif text == msg.BTN_MY_REQUESTS:
             from bot.handlers.client import my_requests_command
             await my_requests_command(update, context)
         
         elif text == msg.BTN_FIND_SERVICE:
-            from bot.handlers.client import find_service_command
-            await find_service_command(update, context)
+            from bot.handlers.client_fsm import find_service_start
+            await find_service_start(update, context)
         
         elif text == msg.BTN_ACTIVE_REQUESTS:
             from bot.handlers.service_center import active_requests_command
@@ -239,7 +272,12 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def handle_registration(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Обработка процесса регистрации"""
-    from bot.main import db
+    db = context.bot_data.get('db')
+    
+    if not db:
+        logger.error("База данных не инициализирована")
+        await update.message.reply_text("❌ Ошибка инициализации. Попробуйте позже.")
+        return
     
     user_id = update.effective_user.id
     text = update.message.text

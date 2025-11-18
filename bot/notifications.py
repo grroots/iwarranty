@@ -10,21 +10,21 @@ from telegram.error import TelegramError
 
 from bot.keyboards import (
     get_request_details_keyboard,
-    get_service_center_request_keyboard,
+    get_accept_reject_keyboard,  # ✅ ИСПРАВЛЕНО
     get_chat_keyboard
 )
-from bot.messages import get_message
+from bot.messages import get_messages  # ✅ ИСПРАВЛЕНО
 from database.google_sheets import GoogleSheetsDB
 
 logger = logging.getLogger(__name__)
-db = GoogleSheetsDB()
 
 
 class NotificationService:
     """Сервис для отправки уведомлений"""
     
-    def __init__(self, bot: Bot):
+    def __init__(self, bot: Bot, db):
         self.bot = bot
+        self.db = db
     
     async def notify_new_request(self, request_id: str, service_center_id: int) -> bool:
         """
@@ -38,25 +38,28 @@ class NotificationService:
             bool: True если уведомление отправлено успешно
         """
         try:
-            request_data = db.get_request_by_id(request_id)
+            request_data = self.db.get_request_by_id(request_id)
             
             if not request_data:
                 logger.error(f"Request {request_id} not found for notification")
                 return False
             
             # Получаем язык СЦ
-            sc_data = db.get_service_center_by_telegram_id(service_center_id)
+            sc_data = self.db.get_service_center_by_telegram_id(service_center_id)
             sc_lang = sc_data.get('language', 'am') if sc_data else 'am'
             
-            # Формируем сообщение
-            message = f"🔔 {get_message(sc_lang, 'new_request')}\n\n"
-            message += f"📋 ID: {request_id}\n"
-            message += f"📱 {get_message(sc_lang, 'device')}: {request_data.get('device_name', 'N/A')}\n"
-            message += f"🔧 {get_message(sc_lang, 'problem')}: {request_data.get('problem_description', 'N/A')}\n"
-            message += f"💰 {get_message(sc_lang, 'expected_price')}: {request_data.get('expected_price', 'N/A')} AMD\n"
-            message += f"📍 {get_message(sc_lang, 'district')}: {request_data.get('district', 'N/A')}\n"
+            # ✅ ИСПРАВЛЕНО: Используем get_messages
+            msg = get_messages(sc_lang)
             
-            keyboard = get_service_center_request_keyboard(sc_lang, request_id)
+            # Формируем сообщение
+            message = f"🔔 Новая заявка!\n\n"
+            message += f"📋 ID: {request_id}\n"
+            message += f"📱 Устройство: {request_data.get('device_name', 'N/A')}\n"
+            message += f"🔧 Проблема: {request_data.get('problem_description', 'N/A')}\n"
+            message += f"📍 Район: {request_data.get('district', 'N/A')}\n"
+            
+            # ✅ ИСПРАВЛЕНО: Используем правильную функцию клавиатуры
+            keyboard = get_accept_reject_keyboard(request_id, sc_lang)
             
             await self.bot.send_message(
                 chat_id=service_center_id,
@@ -94,14 +97,14 @@ class NotificationService:
             bool: True если уведомление отправлено успешно
         """
         try:
-            request_data = db.get_request_by_id(request_id)
+            request_data = self.db.get_request_by_id(request_id)
             
             if not request_data:
                 logger.error(f"Request {request_id} not found for status notification")
                 return False
             
             # Получаем язык клиента
-            client_data = db.get_user_by_telegram_id(client_id)
+            client_data = self.db.get_user_by_telegram_id(client_id)
             client_lang = client_data.get('language', 'am') if client_data else 'am'
             
             # Эмодзи для статусов
@@ -116,15 +119,15 @@ class NotificationService:
             emoji = status_emoji.get(new_status, '📋')
             
             # Формируем сообщение
-            message = f"{emoji} {get_message(client_lang, 'status_changed')}\n\n"
-            message += f"📋 {get_message(client_lang, 'request_id')}: {request_id}\n"
-            message += f"📱 {get_message(client_lang, 'device')}: {request_data.get('device_name', 'N/A')}\n"
-            message += f"📊 {get_message(client_lang, 'new_status')}: {new_status}\n"
+            message = f"{emoji} Статус заявки изменен!\n\n"
+            message += f"📋 ID заявки: {request_id}\n"
+            message += f"📱 Устройство: {request_data.get('device_name', 'N/A')}\n"
+            message += f"📊 Новый статус: {new_status}\n"
             
             if additional_info:
-                message += f"\n💬 {get_message(client_lang, 'comment')}:\n{additional_info}\n"
+                message += f"\n💬 Комментарий:\n{additional_info}\n"
             
-            keyboard = get_request_details_keyboard(client_lang, request_id)
+            keyboard = get_request_details_keyboard(request_id, 'client', new_status, client_lang)
             
             await self.bot.send_message(
                 chat_id=client_id,
@@ -163,16 +166,16 @@ class NotificationService:
         """
         try:
             # Получаем язык получателя
-            user_data = db.get_user_by_telegram_id(recipient_id)
+            user_data = self.db.get_user_by_telegram_id(recipient_id)
             user_lang = user_data.get('language', 'am') if user_data else 'am'
             
             # Формируем сообщение
-            message = f"💬 {get_message(user_lang, 'new_message')}\n\n"
-            message += f"📋 {get_message(user_lang, 'request_id')}: {request_id}\n"
-            message += f"👤 {get_message(user_lang, 'from')}: {sender_type}\n\n"
+            message = f"💬 Новое сообщение!\n\n"
+            message += f"📋 ID заявки: {request_id}\n"
+            message += f"👤 От: {sender_type}\n\n"
             message += f"💭 {message_text[:200]}..."  # Первые 200 символов
             
-            keyboard = get_chat_keyboard(user_lang, request_id)
+            keyboard = get_chat_keyboard(request_id, user_lang)
             
             await self.bot.send_message(
                 chat_id=recipient_id,
@@ -208,17 +211,17 @@ class NotificationService:
             bool: True если уведомление отправлено успешно
         """
         try:
-            sc_data = db.get_service_center_by_telegram_id(service_center_id)
+            sc_data = self.db.get_service_center_by_telegram_id(service_center_id)
             sc_lang = sc_data.get('language', 'am') if sc_data else 'am'
             
             remaining = limit - current_count
             percentage = (current_count / limit) * 100
             
-            message = f"⚠️ {get_message(sc_lang, 'limit_warning')}\n\n"
-            message += f"📊 {get_message(sc_lang, 'current_usage')}: {current_count}/{limit}\n"
-            message += f"📈 {get_message(sc_lang, 'percentage')}: {percentage:.1f}%\n"
-            message += f"⏳ {get_message(sc_lang, 'remaining')}: {remaining}\n\n"
-            message += get_message(sc_lang, 'limit_warning_text')
+            message = f"⚠️ Предупреждение о лимите!\n\n"
+            message += f"📊 Использовано: {current_count}/{limit}\n"
+            message += f"📈 Процент: {percentage:.1f}%\n"
+            message += f"⏳ Осталось: {remaining}\n\n"
+            message += "Вы приближаетесь к месячному лимиту заявок!"
             
             await self.bot.send_message(
                 chat_id=service_center_id,
@@ -246,11 +249,11 @@ class NotificationService:
             bool: True если уведомление отправлено успешно
         """
         try:
-            sc_data = db.get_service_center_by_telegram_id(service_center_id)
+            sc_data = self.db.get_service_center_by_telegram_id(service_center_id)
             sc_lang = sc_data.get('language', 'am') if sc_data else 'am'
             
-            message = f"🚫 {get_message(sc_lang, 'limit_reached')}\n\n"
-            message += get_message(sc_lang, 'limit_reached_text')
+            message = f"🚫 Достигнут месячный лимит!\n\n"
+            message += "Вы достигли месячного лимита заявок. Новые заявки не будут приходить до начала следующего месяца."
             
             await self.bot.send_message(
                 chat_id=service_center_id,

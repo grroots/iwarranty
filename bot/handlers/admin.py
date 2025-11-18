@@ -6,6 +6,7 @@ bot/handlers/admin.py
 import logging
 from telegram import Update
 from telegram.ext import ContextTypes
+from bot import database_instance
 from bot.config import Config
 
 logger = logging.getLogger(__name__)

@@ -148,10 +148,25 @@ Example:
 Maximum 1000 characters.
 """
 
-REQUEST_PHOTOS = """
-📸 Send device photos (up to 3).
+# ✅ ADDED CONSTANTS FOR FSM
+SELECT_DEVICE_TYPE = "Select device type"
+ENTER_BRAND = "Enter brand"
+ENTER_MODEL = "Enter model"
+DESCRIBE_PROBLEM = "Describe the problem"
+UPLOAD_PHOTOS = "Add photos"
+SELECT_DISTRICT = "Select district"
+SELECT_SERVICE_CENTER = "Select service center"
+SELECTED = "Selected"
+BRAND_INVALID = "Invalid brand"
+MODEL_INVALID = "❌ Invalid device model"
+DESCRIPTION_INVALID = "❌ Description is too short or contains invalid characters"
+PHOTO_RECEIVED = "📸 Photo received ({count}/3)"
 
-You can send from one to three photos. When done, press "Continue without photo" or "Done".
+REQUEST_PHOTOS = """
+📸 Send a Device Photos (up to 3 images)։
+
+When attached photos, press 'Done' button.
+You can also skip this step by pressing 'Continue without photo' button.
 """
 
 REQUEST_DISTRICT = """
@@ -170,6 +185,22 @@ NO_SERVICE_CENTERS = """
 Please choose another district.
 """
 
+# ✅ ADDED CONSTANT
+REQUEST_SUMMARY = """
+📋 Check request data:
+
+🔧 Device type: {device_type}
+🏭 Brand: {brand}
+📱 Model: {model}
+📝 Problem: {description}
+📍 District: {district}
+
+🏢 Service center:
+{sc_name}
+📞 {sc_phone}
+📍 {sc_address}
+"""
+
 REQUEST_CONFIRM = """
 ✅ Request confirmation
 
@@ -185,12 +216,14 @@ Confirm request?
 REQUEST_CREATED = """
 ✅ Request created!
 
-*Request ID:* {request_id}
+📋 Request ID: {request_id}
 
 The service center will receive a notification and will contact you.
 
 You can track the request via /my_requests
 """
+
+REQUEST_CREATE_ERROR = "❌ Error creating request. Try again later."
 
 REQUEST_CANCELLED = """
 ❌ Request creation cancelled.
@@ -349,16 +382,29 @@ You can write messages. They will be sent to {other_party}.
 Use /cancel to exit chat.
 """
 
-CHAT_MESSAGE_SENT = """
-✅ Message sent.
-"""
-
 CHAT_NEW_MESSAGE = """
 💬 New message for request #{request_id}
 
 *{sender_name}:*
 {message}
 """
+
+CHAT_STARTED = "💬 Chat started"
+REQUEST_NOT_FOUND = "❌ Request not found"
+NO_CHAT_ACCESS = "🚫 You don't have access to this chat"
+CHAT_INSTRUCTION = "💬 Write a message and it will be sent to the other party.\n\nUse the buttons below for navigation."
+NO_ACTIVE_CHAT = "❌ No active chat. Open chat through a request."
+MESSAGE_SENT = "Message sent"
+MESSAGE_SEND_ERROR = "Error sending message. Try again later."
+CHAT_HISTORY = "Chat history"
+NO_CHAT_HISTORY = "Chat history is empty"
+MORE_MESSAGES = "More messages"
+TOTAL = "total"
+CHAT_ENDED = "💬 Chat ended"
+REQUEST_ID = "Request №"
+CHAT_WITH = "Chat with"
+FROM = "From"
+COMMENT = "Comment"
 
 # ==================== BUTTONS ====================
 
@@ -471,4 +517,97 @@ ERROR_INVALID_INPUT = """
 ❌ Invalid data.
 
 Please check the format and try again.
+"""
+
+ERROR_OCCURRED = "❌ An error occurred. Try again later."
+NETWORK_ERROR = "🌐 Network error. Check your internet connection."
+TIMEOUT_ERROR = "⏱ Request timeout. Try again."
+BAD_REQUEST_ERROR = "❌ Invalid request. Try again."
+TELEGRAM_ERROR = "⚠️ Telegram API error. Try again later."
+UNKNOWN_ERROR = "❌ Unknown error. Contact support."
+BOT_BLOCKED_ERROR = "🚫 You have blocked the bot"
+FLOOD_ERROR = "⚠️ Too many requests. Wait a moment."
+
+# ==================== FIND SERVICE CENTER ====================
+
+FIND_SERVICE = """
+🔍 Find service center
+
+In this section you can:
+• View service centers by district
+• Check price lists
+• See contact information
+• Read reviews
+"""
+
+SELECT_DISTRICT_FOR_SEARCH = """
+🔍 Service center search
+
+Select Yerevan administrative district.
+"""
+
+NO_DISTRICTS_AVAILABLE = """
+😕 No available districts.
+
+Try again later.
+"""
+
+NO_SERVICE_CENTERS_IN_DISTRICT = """
+😕 No available service centers in {district} district.
+
+Try selecting another district.
+"""
+
+SERVICE_CENTERS_LIST = """
+🔧 Service centers in {district} district
+
+Found: {count}
+
+Select center to view details.
+"""
+
+SERVICE_CENTER_DETAILS = """
+🔧 *{name}*
+
+📍 *Address:* {address}
+📞 *Phone:* {phone}
+🕐 *Working hours:* {working_hours}
+🔧 *Specialization:* {specializations}
+
+📊 *Request limit:* {monthly_limit}
+📈 *Accepted this month:* {current_count}
+"""
+
+SERVICE_CENTER_NOT_FOUND = """
+❌ Service center not found.
+
+It may have been deleted or deactivated.
+"""
+
+NOT_SPECIFIED = "Not specified"
+
+BTN_VIEW_PRICE_LIST = "💰 Price list"
+BTN_CREATE_REQUEST_TO_SC = "📱 Create request"
+BTN_BACK_TO_LIST = "◀️ Back to list"
+
+PRICE_LIST_NOT_AVAILABLE = """
+💰 Price list
+
+Price list for this service center is not available yet.
+"""
+
+PRICE_LIST_HEADER = """
+💰 SC {center_id} price list
+"""
+
+REDIRECTING_TO_CREATE_REQUEST = """
+📝 Redirecting to request creation...
+
+We will now start the request creation process for the selected service center.
+"""
+
+SESSION_EXPIRED = """
+⏱ Session expired.
+
+Please start search again: /find_service
 """

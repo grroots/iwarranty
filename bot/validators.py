@@ -327,3 +327,15 @@ def normalize_phone_display(phone: str) -> str:
         return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
     except:
         return phone
+    
+def validate_product_name(product_name: str) -> tuple[bool, str]:
+    """Валидация названия продукта"""
+    product_name = product_name.strip()
+    
+    if len(product_name) < 3:
+        return False, "Название слишком короткое (минимум 3 символа)"
+    
+    if len(product_name) > 100:
+        return False, "Название слишком длинное (максимум 100 символов)"
+    
+    return True, ""

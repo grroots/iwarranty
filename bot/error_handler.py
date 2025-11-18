@@ -17,7 +17,8 @@ from telegram.error import (
     RetryAfter
 )
 
-from bot.messages import get_message
+from bot.config import Config
+from bot.messages import get_messages
 
 logger = logging.getLogger(__name__)
 
@@ -36,26 +37,28 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
     if isinstance(update, Update) and update.effective_user:
         user_lang = context.user_data.get('language', 'am')
     
+    msg = get_messages(user_lang)
+    
     # Логируем ошибку
     logger.error(f"Exception while handling update {update}:")
     logger.error(traceback.format_exc())
     
     # Получаем информацию об ошибке
     error = context.error
-    error_message = get_message(user_lang, 'error_occurred')
+    error_message = msg.ERROR_OCCURRED
     
     # Обрабатываем разные типы ошибок
     if isinstance(error, NetworkError):
         logger.error("Network error occurred")
-        error_message = get_message(user_lang, 'network_error')
+        error_message = msg.NETWORK_ERROR
     
     elif isinstance(error, TimedOut):
         logger.error("Request timed out")
-        error_message = get_message(user_lang, 'timeout_error')
+        error_message = msg.TIMEOUT_ERROR
     
     elif isinstance(error, BadRequest):
         logger.error(f"Bad request: {error}")
-        error_message = get_message(user_lang, 'bad_request_error')
+        error_message = msg.BAD_REQUEST_ERROR
         
         # Специальная обработка для конкретных BadRequest ошибок
         if "Message is not modified" in str(error):
@@ -80,16 +83,16 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
     
     elif isinstance(error, RetryAfter):
         logger.warning(f"Flood control exceeded. Retry after {error.retry_after} seconds")
-        error_message = get_message(user_lang, 'flood_error')
+        error_message = msg.FLOOD_ERROR
     
     elif isinstance(error, TelegramError):
         logger.error(f"Telegram error: {error}")
-        error_message = get_message(user_lang, 'telegram_error')
+        error_message = msg.TELEGRAM_ERROR
     
     else:
         # Неизвестная ошибка
         logger.error(f"Unknown error: {error}")
-        error_message = get_message(user_lang, 'unknown_error')
+        error_message = msg.UNKNOWN_ERROR
     
     # Отправляем сообщение об ошибке пользователю
     try:
@@ -149,9 +152,9 @@ async def notify_admins(
     """
     try:
         # Получаем список ID администраторов из конфига
-        from bot.config import ADMIN_IDS
+        admin_ids = Config.ADMIN_TELEGRAM_IDS  # ✅ ИСПРАВЛЕНО
         
-        if not ADMIN_IDS:
+        if not admin_ids:
             return
         
         # Формируем сообщение об ошибке
@@ -178,7 +181,7 @@ async def notify_admins(
         error_text += f"\n<code>{tb}</code>"
         
         # Отправляем уведомление каждому администратору
-        for admin_id in ADMIN_IDS:
+        for admin_id in admin_ids:
             try:
                 await context.bot.send_message(
                     chat_id=admin_id,
@@ -208,13 +211,14 @@ class ErrorMessages:
             str: Сообщение об ошибке
         """
         error_type = type(error).__name__
+        msg = get_messages(lang)
         
         messages = {
-            'NetworkError': get_message(lang, 'network_error'),
-            'TimedOut': get_message(lang, 'timeout_error'),
-            'BadRequest': get_message(lang, 'bad_request_error'),
-            'Forbidden': get_message(lang, 'bot_blocked_error'),
-            'RetryAfter': get_message(lang, 'flood_error'),
+            'NetworkError': msg.NETWORK_ERROR,
+            'TimedOut': msg.TIMEOUT_ERROR,
+            'BadRequest': msg.BAD_REQUEST_ERROR,
+            'Forbidden': msg.BOT_BLOCKED_ERROR,
+            'RetryAfter': msg.FLOOD_ERROR,
         }
         
-        return messages.get(error_type, get_message(lang, 'unknown_error'))
+        return messages.get(error_type, msg.UNKNOWN_ERROR)

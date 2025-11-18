@@ -100,24 +100,89 @@ def get_photo_upload_keyboard(current_count: int, lang='am'):
     return InlineKeyboardMarkup(keyboard)
 
 
-def get_district_keyboard(lang='am'):
-    """Клавиатура выбора района Еревана"""
+def get_district_keyboard(lang='am', db=None):
+    """
+    Клавиатура выбора района Еревана
+    
+    ✅ ИСПРАВЛЕНО: Динамическая загрузка из Google Sheets вместо захардкоженных значений
+    
+    Args:
+        lang: Язык интерфейса ('am', 'ru', 'en')
+        db: Экземпляр GoogleSheetsDB (если None, используются захардкоженные значения для совместимости)
+    """
     from bot.messages import get_messages
+    import logging
+    
+    logger = logging.getLogger(__name__)
     msg = get_messages(lang)
     
+    keyboard = []
+    
+    if db:
+        # ✅ НОВОЕ: Динамическая загрузка из БД
+        try:
+            districts_data = db.get_all_districts()
+            
+            if districts_data:
+                # Определяем какое поле использовать для названия
+                name_field = f'name_{lang}'
+                
+                # По 2 кнопки в ряд
+                for i in range(0, len(districts_data), 2):
+                    row = []
+                    for j in range(2):
+                        if i + j < len(districts_data):
+                            district = districts_data[i + j]
+                            # Берем название на нужном языке
+                            display_name = district.get(name_field, district.get('name_en', 'Unknown'))
+                            # Используем district_id как callback_data
+                            district_id = district.get('district_id', '')
+                            
+                            row.append(InlineKeyboardButton(
+                                display_name, 
+                                callback_data=f"district_{district_id}"
+                            ))
+                    keyboard.append(row)
+            else:
+                # Если БД пустая - используем захардкоженные
+                logger.warning("Districts table is empty, using hardcoded values")
+                keyboard = _get_hardcoded_districts_keyboard(lang, msg)
+        except Exception as e:
+            logger.error(f"Error loading districts from DB: {e}")
+            # При ошибке БД - используем захардкоженные
+            keyboard = _get_hardcoded_districts_keyboard(lang, msg)
+    else:
+        # ⚠️ FALLBACK: Если db не передан - используем старый способ
+        keyboard = _get_hardcoded_districts_keyboard(lang, msg)
+    
+    # Добавляем кнопку отмены
+    keyboard.append([InlineKeyboardButton(msg.BTN_CANCEL, callback_data="request_cancel")])
+    
+    return InlineKeyboardMarkup(keyboard)
+
+
+def _get_hardcoded_districts_keyboard(lang='am', msg=None):
+    """
+    FALLBACK: Захардкоженные районы для обратной совместимости
+    Используется только если БД недоступна
+    """
+    if msg is None:
+        from bot.messages import get_messages
+        msg = get_messages(lang)
+    
     districts = [
-        (msg.DISTRICT_AJAPNYAK, "Ajapnyak"),
-        (msg.DISTRICT_ARABKIR, "Arabkir"),
-        (msg.DISTRICT_AVAN, "Avan"),
-        (msg.DISTRICT_DAVTASHEN, "Davtashen"),
-        (msg.DISTRICT_EREBUNI, "Erebuni"),
-        (msg.DISTRICT_KANAKER_ZEYTUN, "Kanaker-Zeytun"),
-        (msg.DISTRICT_KENTRON, "Kentron"),
-        (msg.DISTRICT_MALATIA_SEBASTIA, "Malatia-Sebastia"),
-        (msg.DISTRICT_NOR_NORK, "Nor Nork"),
-        (msg.DISTRICT_NORK_MARASH, "Nork-Marash"),
-        (msg.DISTRICT_NUBARASHEN, "Nubarashen"),
-        (msg.DISTRICT_SHENGAVIT, "Shengavit"),
+        (msg.DISTRICT_KENTRON, "D001"),           # Кентрон
+        (msg.DISTRICT_AJAPNYAK, "D002"),          # Аджапняк  
+        (msg.DISTRICT_MALATIA_SEBASTIA, "D003"),  # Малатия-Себастия
+        (msg.DISTRICT_SHENGAVIT, "D004"),         # Шенгавит
+        (msg.DISTRICT_NORK_MARASH, "D005"),       # Норк-Мараш
+        (msg.DISTRICT_DAVTASHEN, "D006"),         # Давташен
+        (msg.DISTRICT_KANAKER_ZEYTUN, "D007"),    # Канакер-Зейтун
+        (msg.DISTRICT_EREBUNI, "D008"),           # Эребуни
+        (msg.DISTRICT_NUBARASHEN, "D009"),        # Нубарашен
+        (msg.DISTRICT_ARABKIR, "D010"),           # Арабкир
+        (msg.DISTRICT_AVAN, "D011"),              # Аван
+        (msg.DISTRICT_NOR_NORK, "D012"),          # Норк (Nor Nork)
     ]
     
     keyboard = []
@@ -126,12 +191,17 @@ def get_district_keyboard(lang='am'):
         row = []
         for j in range(2):
             if i + j < len(districts):
-                display_name, callback_data = districts[i + j]
-                row.append(InlineKeyboardButton(display_name, callback_data=f"district_{callback_data}"))
+                display_name, district_id = districts[i + j]
+                row.append(InlineKeyboardButton(
+                    display_name, 
+                    callback_data=f"district_{district_id}"
+                ))
         keyboard.append(row)
     
-    keyboard.append([InlineKeyboardButton(msg.BTN_CANCEL, callback_data="request_cancel")])
-    
+    return keyboard
+
+
+
     return InlineKeyboardMarkup(keyboard)
 
 
